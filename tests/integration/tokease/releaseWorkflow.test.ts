@@ -61,7 +61,8 @@ function createArtifacts(dir: string) {
       mkdirSync(target, { recursive: true });
       const extensions = os === 'mac' ? ['dmg', 'zip'] : [os === 'win' ? 'exe' : 'deb'];
       const entries = extensions.map((ext) => {
-        const name = `tokease-app-2.2.2-${os}-${arch}.${ext}`;
+        const artifactArch = os === 'linux' && arch === 'x64' ? 'amd64' : arch;
+        const name = `tokease-app-2.2.2-${os}-${artifactArch}.${ext}`;
         const data = Buffer.from(name);
         writeFileSync(join(target, name), data);
         return `  - url: ${name}\n    sha512: ${createHash('sha512').update(data).digest('base64')}`;
@@ -73,6 +74,17 @@ function createArtifacts(dir: string) {
 }
 
 describe('Tokease release completeness', () => {
+  it('preserves Debian amd64 installer names and the matching updater URL', () => {
+    const dir = sandbox();
+    createArtifacts(dir);
+    const result = run('collectRelease.js', dir);
+    expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(join(dir, 'release-assets/tokease-app-2.2.2-linux-amd64.deb'))).toBe(true);
+    expect(readFileSync(join(dir, 'release-assets/latest-linux.yml'), 'utf8')).toContain(
+      'tokease-app-2.2.2-linux-amd64.deb'
+    );
+  });
+
   it('collects all six platforms with distinct updater channels and SHA256 checksums', () => {
     const dir = sandbox();
     createArtifacts(dir);

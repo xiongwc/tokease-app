@@ -20,7 +20,9 @@ const targets = [
 const copies = new Map();
 for (const [platform, os, arch, extensions, inputManifest, outputManifest] of targets) {
   const dir = path.join(artifacts, `tokease-app-${platform}`);
-  const files = extensions.map((ext) => `${pkg.name}-${pkg.version}-${os}-${arch}.${ext}`);
+  // electron-builder uses Debian's architecture name in .deb artifact filenames.
+  const artifactArch = os === 'linux' && arch === 'x64' ? 'amd64' : arch;
+  const files = extensions.map((ext) => `${pkg.name}-${pkg.version}-${os}-${artifactArch}.${ext}`);
   for (const file of files) {
     const source = path.join(dir, file);
     if (!fs.lstatSync(source).isFile() || fs.statSync(source).size === 0) throw new Error(`Missing installer: ${file}`);

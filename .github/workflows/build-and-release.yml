@@ -61,6 +61,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.tag || github.ref_name }}
+      # Rebuilds use this workflow's verifier while reading version metadata from the selected tag.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .release-tooling
+          sparse-checkout: scripts/tokease
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -74,7 +80,7 @@ jobs:
           pattern: tokease-app-*
           path: build-artifacts
       - name: Verify installers and updater metadata
-        run: node scripts/tokease/collectRelease.js
+        run: node .release-tooling/scripts/tokease/collectRelease.js
       - name: Create draft release
         uses: softprops/action-gh-release@v2
         with:
