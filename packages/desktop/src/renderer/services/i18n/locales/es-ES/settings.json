@@ -1,4 +1,5 @@
 {
+  "tokeaseApiKeyTip": "Pega tu Tokease API Key, carga y selecciona los modelos disponibles y confirma. Tokease gestiona el enrutamiento de modelos.",
   "title": "Configuración",
   "skillsHub": {
     "title": "Centro de habilidades",

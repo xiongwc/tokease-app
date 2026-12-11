@@ -228,6 +228,7 @@ const AddPlatformModal = ModalHOC<{
   const isBedrock = platform === 'bedrock';
   const isGemini = isGeminiPlatform(platform);
   const isNewApi = isNewApiPlatform(platform);
+  const isTokease = platformValue === 'Tokease' || platformValue === 'Tokease-Global';
 
   // new-api 每模型协议选择状态 / new-api per-model protocol selection state
   const [modelProtocol, setModelProtocol] = useState<string>('openai');
@@ -264,7 +265,8 @@ const AddPlatformModal = ModalHOC<{
   // 1. Custom platform OR user entered a custom base URL (non-official, like local proxy)
   // 2. Input values differ from last "accepted suggestion" (avoid redundant detection after platform switch)
   const isNonOfficialBaseUrl = base_url && !isGoogleApisHost(base_url);
-  const shouldEnableDetection = isCustom || isNonOfficialBaseUrl;
+  // Tokease explicitly uses OpenAI Chat Completions; protocol probes are unnecessary.
+  const shouldEnableDetection = !isTokease && (isCustom || isNonOfficialBaseUrl);
   // 只有在用户修改了输入值（相对于上次采纳建议时）才触发检测
   // Only trigger detection when input changed since last accepted suggestion
   const inputChangedSinceLastSwitch =
@@ -319,6 +321,8 @@ const AddPlatformModal = ModalHOC<{
         if (deepLinkData.api_key) form.setFieldValue('api_key', deepLinkData.api_key);
       } else {
         form.setFieldValue('platform', DEFAULT_PLATFORM_VALUE);
+        form.setFieldValue('base_url', getPlatformByValue(DEFAULT_PLATFORM_VALUE)?.base_url ?? '');
+        setOpenAiApiMode('chat_completions');
       }
     }
   }, [modalProps.visible, deepLinkData]);
@@ -441,6 +445,7 @@ const AddPlatformModal = ModalHOC<{
                   // edit it. Custom / New API have no preset — clear the field so
                   // it doesn't carry over the previously selected platform's URL.
                   form.setFieldValue('base_url', plat.base_url ?? '');
+                  setOpenAiApiMode(value === 'Tokease' || value === 'Tokease-Global' ? 'chat_completions' : 'auto');
                 }
               }}
               renderFormat={(option) => {
@@ -527,7 +532,9 @@ const AddPlatformModal = ModalHOC<{
             field={'api_key'}
             extra={
               <div className='space-y-2px'>
-                <div className='text-11px text-t-secondary mt-2 leading-4'>{t('settings.multiApiKeyTip')}</div>
+                <div className='text-11px text-t-secondary mt-2 leading-4'>
+                  {t(isTokease ? 'settings.tokeaseApiKeyTip' : 'settings.multiApiKeyTip')}
+                </div>
                 {/* 协议检测状态 / Protocol detection status */}
                 {shouldShowDetectionResult && (
                   <ProtocolDetectionStatus
@@ -540,7 +547,8 @@ const AddPlatformModal = ModalHOC<{
               </div>
             }
           >
-            <Input
+            <Input.Password
+              visibilityToggle
               onBlur={() => {
                 void modelListState.mutate();
               }}

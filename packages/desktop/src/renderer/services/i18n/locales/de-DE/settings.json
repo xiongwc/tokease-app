@@ -1,4 +1,5 @@
 {
+  "tokeaseApiKeyTip": "Tokease API Key einfügen, verfügbare Modelle laden und auswählen, dann bestätigen. Tokease verwaltet das Modellrouting.",
   "title": "Einstellungen",
   "skillsHub": {
     "title": "Skills-Hub",

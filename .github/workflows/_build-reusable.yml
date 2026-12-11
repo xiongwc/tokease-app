@@ -35,7 +35,7 @@ env:
   # v2.1.40-final) produces a build that guides users to the AionPro website.
   # AionPro's own release tags never contain `-final`, so this stays 'false'
   # there and in-app update behavior is untouched.
-  IS_DISCONTINUED_BUILD: ${{ contains(github.ref_name, '-final') && 'true' || 'false' }}
+  IS_DISCONTINUED_BUILD: 'false'
 
 jobs:
   code-quality:
@@ -79,6 +79,8 @@ jobs:
 
   build:
     name: Build ${{ matrix.platform }}
+    env:
+      TOKEASE_RELEASE_REPO: ${{ github.repository }}
     runs-on: ${{ matrix.os }}
     needs: code-quality
     if: ${{ always() && (inputs.skip_code_quality || needs.code-quality.result == 'success') }}
@@ -148,6 +150,9 @@ jobs:
 
       - name: Run postinstall
         run: bun run postinstall || true
+
+      - name: Prepare tokease-app release settings
+        run: node scripts/tokease/prepareBuild.js
 
       - name: Setup Windows native dependencies (for Windows only)
         if: startsWith(matrix.platform, 'windows')
@@ -392,15 +397,18 @@ jobs:
           try {
             Write-Host "Running Windows build command: $Command"
             iex $Command
+            if ($LASTEXITCODE -ne 0) {
+              throw "Windows build exited with code $LASTEXITCODE"
+            }
             Write-Host "Windows build completed successfully"
           } catch {
             $BuildFailed = $true
-            Write-Warning "${{ matrix.platform }} build failed but will not block the workflow"
-            Write-Host "::notice title=Windows build skipped::${{ matrix.platform }} build failed (see logs above) but workflow is allowed to continue."
+            Write-Warning "${{ matrix.platform }} build failed"
           }
 
           if ($BuildFailed) {
             "result=failure" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            exit 1
           } else {
             "result=success" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           }
@@ -665,9 +673,9 @@ jobs:
             out/*.msi
             out/*.dmg
             out/*.deb
-            out/AionUi-*-mac-*.zip
-            out/*.yml
-          if-no-files-found: warn
+            out/tokease-app-*-mac-*.zip
+            out/latest*.yml
+          if-no-files-found: error
           retention-days: 7
 
   build-summary:

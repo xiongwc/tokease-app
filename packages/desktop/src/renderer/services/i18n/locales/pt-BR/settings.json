@@ -1,4 +1,5 @@
 {
+  "tokeaseApiKeyTip": "Cole sua Tokease API Key, busque e selecione os modelos disponíveis e confirme. A Tokease gerencia o roteamento dos modelos.",
   "title": "Configurações",
   "skillsHub": {
     "title": "Central de Habilidades",

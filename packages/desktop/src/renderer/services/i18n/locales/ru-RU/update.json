@@ -35,6 +35,7 @@
     "viewLog": "Открыть журнал"
   },
   "errors": {
+    "releaseNotConfigured": "Release updates are not configured for this build.",
     "invalidUrl": "Неверный URL загрузки",
     "httpsOnly": "Разрешены только HTTPS URL",
     "hostNotAllowed": "Хост загрузки не разрешён: {{host}}",

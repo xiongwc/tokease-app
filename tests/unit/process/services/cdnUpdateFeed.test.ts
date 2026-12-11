@@ -4,12 +4,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UpdateInfo } from 'electron-updater';
 import type { AppUpdater } from 'electron-updater/out/AppUpdater';
 import type { ProviderRuntimeOptions } from 'electron-updater/out/providers/Provider';
 import { CdnGenericProvider } from '@/process/services/cdnGenericProvider';
-import { buildCdnFeedOptions, CDN_UPDATE_BASE_URL } from '@/process/services/updateFeed';
+import { buildCdnFeedOptions, CDN_UPDATE_BASE_URL, getTokeaseReleaseRepo } from '@/process/services/updateFeed';
+
+afterEach(() => vi.unstubAllEnvs());
 
 const makeRuntimeOptions = (): ProviderRuntimeOptions => ({
   isUseMultipleRangeRequest: true,
@@ -20,6 +22,21 @@ const makeRuntimeOptions = (): ProviderRuntimeOptions => ({
 });
 
 describe('CDN update feed options', () => {
+  it('uses the fork release directory directly for packaged GitHub updates', () => {
+    vi.stubEnv('TOKEASE_RELEASE_REPO', 'example/tokease-app');
+    expect(buildCdnFeedOptions()).toEqual({
+      provider: 'generic',
+      url: 'https://github.com/example/tokease-app/releases/latest/download',
+    });
+  });
+
+  it.each(['', 'iOfficeAI/AionUi', 'https://github.com/example/repo', 'example/repo/extra'])(
+    'refuses to use an unconfigured or invalid fork: %s',
+    (repo) => {
+      vi.stubEnv('TOKEASE_RELEASE_REPO', repo);
+      expect(getTokeaseReleaseRepo()).toBeNull();
+    }
+  );
   it('builds a custom electron-updater provider pointed at the release CDN', () => {
     const options = buildCdnFeedOptions();
 

@@ -48,12 +48,26 @@ export interface PlatformConfig {
  * Model Platform options list
  *
  * 顺序：
- * 1. 自定义（需要用户输入 base url）
- * 2. Moonshot/Kimi（战略合作，置顶展示）
+ * 1. Tokease presets for this distribution
+ * 2. Custom and other providers
  * 3. New API / Gemini 官方平台
  * 4+ 预设供应商
  */
 export const MODEL_PLATFORMS: PlatformConfig[] = [
+  {
+    name: 'Tokease',
+    value: 'Tokease',
+    logo: null,
+    platform: 'custom',
+    base_url: 'https://www.tokease.cn/v1',
+  },
+  {
+    name: 'Tokease Global',
+    value: 'Tokease-Global',
+    logo: null,
+    platform: 'custom',
+    base_url: 'https://www.tokease.com/v1',
+  },
   // 自定义选项（需要用户输入 base url）/ Custom option (requires user to input base url)
   { name: 'Custom', value: 'custom', logo: null, platform: 'custom', i18nKey: 'settings.platformCustom' },
 

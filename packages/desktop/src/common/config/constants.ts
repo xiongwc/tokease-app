@@ -110,6 +110,11 @@ export const WEBUI_DEFAULT_PORT = (() => {
 
 export const TEAM_MODE_ENABLED = true;
 
+/** This distribution's downloads; the repository is injected by its release build. */
+export const TOKEASE_RELEASES_URL = process.env.TOKEASE_RELEASE_REPO
+  ? `https://github.com/${process.env.TOKEASE_RELEASE_REPO}/releases`
+  : 'https://www.tokease.cn';
+
 // ===== AI Provider 相关常量 =====
 
 // Stable ID for the Google Auth virtual provider.

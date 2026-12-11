@@ -1,4 +1,5 @@
 {
+  "tokeaseApiKeyTip": "Paste your Tokease API Key, fetch and select available models, then confirm. Tokease manages model routing.",
   "title": "Settings",
   "skillsHub": {
     "title": "Skills Hub",

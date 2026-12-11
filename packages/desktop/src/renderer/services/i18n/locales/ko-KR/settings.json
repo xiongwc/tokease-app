@@ -1,4 +1,5 @@
 {
+  "tokeaseApiKeyTip": "Tokease API Key를 붙여넣고 사용 가능한 모델을 가져와 선택한 후 확인하세요. 모델 라우팅은 Tokease가 관리합니다.",
   "title": "설정",
   "skillsHub": {
     "title": "스킬 허브",

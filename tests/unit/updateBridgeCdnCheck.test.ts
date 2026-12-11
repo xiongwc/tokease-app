@@ -128,7 +128,10 @@ type FetchScenario = {
 const stubFetch = (scenario: FetchScenario) => {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.startsWith('https://static.aionui.com/releases/latest')) {
+    if (
+      url.startsWith('https://www.tokease.cn/releases/latest') ||
+      url.startsWith('https://github.com/example/tokease-app/releases/latest/download/latest')
+    ) {
       if (!scenario.cdn) throw new Error('unexpected CDN request');
       return scenario.cdn();
     }
@@ -148,10 +151,34 @@ const jsonResponse = (body: unknown) => new Response(JSON.stringify(body), { sta
 describe('update.check CDN-first', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('AIONUI_GITHUB_REPO', 'example/tokease-app');
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('uses fork release metadata and assets without appending a version directory', async () => {
+    vi.stubEnv('TOKEASE_RELEASE_REPO', 'example/tokease-app');
+    const fetchMock = stubFetch({ cdn: () => ymlResponse(CDN_YML) });
+    const handler = await getCheckHandler();
+    const res = await handler({});
+    expect(res.success).toBe(true);
+    expect(res.data?.latest?.recommendedAsset?.url).toBe(
+      'https://github.com/example/tokease-app/releases/latest/download/AionUi-2.1.45-mac-arm64.dmg'
+    );
+    expect(fetchMock.mock.calls.every(([url]) => !String(url).includes('static.aionui.com'))).toBe(true);
+  });
+
+  it('does not query any release service when this local build has no fork configured', async () => {
+    vi.stubEnv('AIONUI_GITHUB_REPO', '');
+    vi.stubEnv('TOKEASE_RELEASE_REPO', '');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const handler = await getCheckHandler();
+    expect((await handler({})).success).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('reports an update from the CDN manifest and attaches GitHub notes', async () => {
@@ -164,7 +191,7 @@ describe('update.check CDN-first', () => {
     expect(res.data?.latest?.body).toBe('changelog body');
     expect(res.data?.latest?.htmlUrl).toBe('https://github.com/iOfficeAI/AionUi/releases/tag/v2.1.45');
     expect(res.data?.latest?.recommendedAsset?.url).toBe(
-      'https://static.aionui.com/releases/2.1.45/AionUi-2.1.45-mac-arm64.dmg'
+      'https://www.tokease.cn/releases/2.1.45/AionUi-2.1.45-mac-arm64.dmg'
     );
   });
 

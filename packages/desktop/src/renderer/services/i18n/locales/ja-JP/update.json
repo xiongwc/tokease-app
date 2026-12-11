@@ -35,6 +35,7 @@
     "viewLog": "ログを表示"
   },
   "errors": {
+    "releaseNotConfigured": "Release updates are not configured for this build.",
     "invalidUrl": "ダウンロード URL が無効です",
     "httpsOnly": "HTTPS のダウンロード URL のみ許可されています",
     "hostNotAllowed": "このホストからのダウンロードは許可されていません：{{host}}",

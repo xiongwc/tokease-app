@@ -1,4 +1,5 @@
 {
+  "tokeaseApiKeyTip": "貼上 Tokease API Key，取得並選擇可用模型後確認。模型路由由 Tokease 伺服器管理。",
   "title": "Settings",
   "skillsHub": {
     "title": "技能中心",

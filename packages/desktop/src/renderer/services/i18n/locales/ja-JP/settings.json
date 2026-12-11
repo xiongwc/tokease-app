@@ -1,4 +1,5 @@
 {
+  "tokeaseApiKeyTip": "Tokease API Key を貼り付け、利用可能なモデルを取得して選択し、確定します。モデルのルーティングは Tokease が管理します。",
   "title": "Settings",
   "skillsHub": {
     "title": "スキルハブ",

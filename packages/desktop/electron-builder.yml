@@ -1,12 +1,12 @@
-appId: com.aionui.app
-productName: AionUi
-executableName: AionUi
+appId: cn.tokease.app
+productName: tokease-app
+executableName: tokease-app
 copyright: Copyright © 2024 AionUi
 
 protocols:
-  - name: AionUi Protocol
+  - name: Tokease App Protocol
     schemes:
-      - aionui
+      - tokease-app
 
 asar:
   smartUnpack: true
@@ -169,17 +169,17 @@ linux:
   icon: resources/app.png
   artifactName: ${productName}-${version}-${os}-${arch}.${ext}
   category: Utility
-  maintainer: aionui
-  vendor: aionui
+  maintainer: Tokease
+  vendor: Tokease
   synopsis: ${description}
   description: ${description}
   desktop:
     entry:
-      Name: AionUi
+      Name: tokease-app
       Comment: ${description}
-      Icon: AionUi
+      Icon: tokease-app
       Categories: Office;Utility;
-      MimeType: x-scheme-handler/aionui;
+      MimeType: x-scheme-handler/tokease-app;
 
 npmRebuild: false
 buildDependenciesFromSource: false
@@ -216,9 +216,5 @@ removePackageScripts: true
 electronDownload:
   cache: ${env.ELECTRON_CACHE}
 
-publish:
-  provider: github
-  owner: iOfficeAI
-  repo: AionUi
-  publishAutoUpdate: true
-  releaseType: release
+# Release assets are uploaded by GitHub Actions.
+publish: null

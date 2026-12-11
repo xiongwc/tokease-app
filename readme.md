@@ -1,3 +1,49 @@
+# tokease-app
+
+基于 [AionUi](https://github.com/iOfficeAI/AionUi) 的 Tokease 桌面工作台。产品名、安装包名为 **tokease-app**；保留上游 Apache-2.0 许可证和版权声明。上游基线：`e108b6b56b1a6eb99a00904878d0582f657b2908`，AionCore 使用 `package.json` 固定的官方版本。
+
+## 使用流程
+
+1. 打开设置 → 模型 → 添加模型，默认供应商为 **Tokease**。
+2. 默认地址为 `https://www.tokease.cn/v1`；可选择 **Tokease Global** 使用 `https://www.tokease.com/v1`，或编辑地址连接测试环境。
+3. 填写自己的 Tokease API Key，点击模型列表的获取按钮，选择服务端返回的模型并确认。凭据通过现有后端保存，不写入源码、工作流或安装包。
+4. 新建内置 Agent 会话，选择刚添加的 Tokease 模型并执行任务，继续使用原有文件、工具、Skills、MCP 和任务能力。
+
+Tokease 预设使用 OpenAI Chat Completions 协议。服务端管理实际模型路由；只有 `/v1/models` 返回了 `tokease-auto` 或 `code-best` 等模型时才选择它，不假设这些逻辑模型已经上线。外部 Codex / Claude Code 等 CLI 仍使用各自的认证配置，本次接入面向内置 Agent，不会自动改写这些 CLI 配置。
+
+## 开发与检查
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+bun run lint
+bunx tsc --noEmit
+bun run i18n:types
+node scripts/check-i18n.js
+bun run test
+bun run package
+```
+
+开发数据目录为 `tokease-app-dev`，正式版为 `tokease-app`；macOS 配置软链接为 `.tokease-app-config`，与原版分离。图标复用现有 Tokease 客户端资源。当前目录使用 Git sparse checkout，省略上游 README 的大体积 GIF / MP4，不影响构建。
+
+## GitHub 自动打包
+
+把本定制版放入自己的 GitHub 仓库并启用 Actions 后：
+
+- **手动打包**：Actions → **tokease-app · Manual Build** → Run workflow，选择代码分支和平台；安装包在本次运行的 Artifacts 下载。
+- **版本发布**：更新 `package.json` 的版本，推送相同版本的 `v版本号` tag。例如当前版本 `2.2.2` 对应 `v2.2.2`。工作流运行质量检查并构建 Windows、macOS、Linux 的 x64 / arm64 安装包，校验所有安装包和 updater 校验和后，创建名为 **tokease-app v2.2.2** 的草稿 Release。
+- 安装包示例：`tokease-app-2.2.2-win-x64.exe`、`tokease-app-2.2.2-mac-arm64.dmg`、`tokease-app-2.2.2-linux-x64.deb`。
+- 发布附件包含 macOS ZIP、各架构 updater 元数据和 `SHA256SUMS`。任一平台失败或产物缺失都会阻止创建 Release；检查草稿后可手动发布。
+- 构建时自动把当前仓库写入公开的更新地址，正式发布后使用自己仓库的 GitHub Release 更新。普通本地构建未配置 `TOKEASE_RELEASE_REPO` 时跳过自动更新；不会更新到 AionUi 官方安装包。手动本地打包若需要自动更新，可先设置 `TOKEASE_RELEASE_REPO=组织/仓库` 并运行 `node scripts/tokease/prepareBuild.js`，然后执行对应的 `bun run dist:win` / `dist:mac` / `dist:linux`。
+
+构建不需要 Tokease API Key，也不需要把用户凭据存为 GitHub Secret。可复用上游的 macOS 签名 Secrets：`BUILD_CERTIFICATE_BASE64`、`P12_PASSWORD`、`APPLE_ID`、`APPLE_ID_PASSWORD`、`TEAM_ID`、`IDENTITY`。没有证书时产物未签名，是否签名以实际构建日志为准。Windows 签名沿用上游构建能力，当前未配置商业签名服务。
+
+## 上游资料
+
+以下保留上游功能和开发资料；其中的品牌、下载链接及演示属于 AionUi 原项目。
+
+---
+
 <p align="center">
   <img src="./resources/aionui-banner-1.png" alt="AionUi - Cowork with AI Agents" width="100%">
 </p>

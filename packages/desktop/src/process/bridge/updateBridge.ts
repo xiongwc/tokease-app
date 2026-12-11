@@ -25,6 +25,7 @@ import * as path from 'path';
 import semver from 'semver';
 import { autoUpdaterService } from '../services/autoUpdaterService';
 import { consumeInstallerLastFailure } from '../services/installerLastFailure';
+import { getTokeaseReleaseBaseUrl, getTokeaseReleaseRepo } from '../services/updateFeed';
 
 /** Lazily loads i18n to avoid pulling in initStorage chain at module load time */
 let _i18nCache: Promise<typeof import('../services/i18n')> | null = null;
@@ -60,10 +61,10 @@ interface AutoUpdateCheckParams {
   includePrerelease?: boolean;
 }
 
-const DEFAULT_REPO = 'iOfficeAI/AionUi';
-const DEFAULT_USER_AGENT = 'AionUi';
+const DEFAULT_REPO = '';
+const DEFAULT_USER_AGENT = 'tokease-app';
 const ALLOWED_ASSET_EXTS = new Set(['.exe', '.msi', '.dmg', '.zip', '.deb', '.rpm']);
-const CDN_HOST = 'static.aionui.com';
+const CDN_HOST = 'www.tokease.cn';
 const CDN_BASE_URL = `https://${CDN_HOST}/releases`;
 const ALLOWED_DOWNLOAD_HOSTS = new Set<string>([
   CDN_HOST,
@@ -93,6 +94,7 @@ const normalizeTagToSemver = (tag: string): string | null => {
  * matching electron-builder's artifactName output, so no name conversion is needed.
  */
 const rewriteAssetUrlToCDN = (assetName: string, version: string): string => {
+  if (getTokeaseReleaseRepo()) return `${getTokeaseReleaseBaseUrl()}/${assetName}`;
   return `${CDN_BASE_URL}/${version}/${assetName}`;
 };
 
@@ -262,7 +264,7 @@ export const mapCdnManifestToRelease = (manifest: CdnLatestManifest, repo: strin
 };
 
 const resolveRepo = (requestRepo?: string): string => {
-  const envRepo = process.env.AIONUI_GITHUB_REPO?.trim();
+  const envRepo = getTokeaseReleaseRepo() || process.env.AIONUI_GITHUB_REPO?.trim();
   const repo = (requestRepo || envRepo || DEFAULT_REPO).trim();
   return repo || DEFAULT_REPO;
 };
@@ -356,7 +358,7 @@ const GITHUB_NOTES_TIMEOUT_MS = 10000;
  * single source of truth for "is there an update".
  */
 const fetchCdnManifest = async (): Promise<CdnLatestManifest> => {
-  const url = `${CDN_BASE_URL}/${resolveCdnChannelFile()}`;
+  const url = `${getTokeaseReleaseBaseUrl()}/${resolveCdnChannelFile()}`;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), CDN_MANIFEST_TIMEOUT_MS);
 
@@ -676,6 +678,7 @@ export function initUpdateBridge(): void {
     async (params): Promise<{ success: boolean; data?: UpdateCheckResult; msg?: string }> => {
       try {
         const repo = resolveRepo(params?.repo);
+        if (!repo) throw new Error((await getI18n()).t('update.errors.releaseNotConfigured'));
         const currentVersion = app.getVersion();
 
         // EN: Versioning note
@@ -806,6 +809,9 @@ export function initUpdateBridge(): void {
       msg?: string;
     }> => {
       try {
+        if (!getTokeaseReleaseRepo()) {
+          return { success: false, msg: (await getI18n()).t('update.errors.releaseNotConfigured') };
+        }
         // Set prerelease preference before checking
         const includePrerelease = Boolean(params?.includePrerelease);
         autoUpdaterService.setAllowPrerelease(includePrerelease);

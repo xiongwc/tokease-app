@@ -34,6 +34,7 @@
     "viewLog": "Ver registro"
   },
   "errors": {
+    "releaseNotConfigured": "Release updates are not configured for this build.",
     "invalidUrl": "URL de descarga inválida",
     "httpsOnly": "Solo se permiten URLs de descarga HTTPS",
     "hostNotAllowed": "Host de descarga no permitido: {{host}}",

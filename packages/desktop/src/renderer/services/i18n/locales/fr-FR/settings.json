@@ -1,4 +1,5 @@
 {
+  "tokeaseApiKeyTip": "Collez votre Tokease API Key, chargez et sélectionnez les modèles disponibles, puis confirmez. Tokease gère le routage des modèles.",
   "title": "Paramètres",
   "skillsHub": {
     "title": "Centre de compétences",

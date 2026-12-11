@@ -35,6 +35,7 @@
     "viewLog": "Günlüğü görüntüle"
   },
   "errors": {
+    "releaseNotConfigured": "Release updates are not configured for this build.",
     "invalidUrl": "Geçersiz indirme URL'si",
     "httpsOnly": "Yalnızca HTTPS indirme URL'lerine izin verilir",
     "hostNotAllowed": "İndirme ana makinesine izin verilmiyor: {{host}}",
