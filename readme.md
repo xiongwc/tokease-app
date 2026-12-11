@@ -31,6 +31,7 @@ bun run package
 把本定制版放入自己的 GitHub 仓库并启用 Actions 后：
 
 - **手动打包**：Actions → **tokease-app · Manual Build** → Run workflow，选择代码分支和平台；安装包在本次运行的 Artifacts 下载。
+- **手动发布已有版本**：Actions → **tokease-app · Release** → Run workflow，填写已有的版本 tag（例如 `v2.2.2`）。流程始终从该 tag 检出源码，完成全部平台构建和校验后生成草稿 Release。
 - **版本发布**：更新 `package.json` 的版本，推送相同版本的 `v版本号` tag。例如当前版本 `2.2.2` 对应 `v2.2.2`。工作流运行质量检查并构建 Windows、macOS、Linux 的 x64 / arm64 安装包，校验所有安装包和 updater 校验和后，创建名为 **tokease-app v2.2.2** 的草稿 Release。
 - 安装包示例：`tokease-app-2.2.2-win-x64.exe`、`tokease-app-2.2.2-mac-arm64.dmg`、`tokease-app-2.2.2-linux-x64.deb`。
 - 发布附件包含 macOS ZIP、各架构 updater 元数据和 `SHA256SUMS`。任一平台失败或产物缺失都会阻止创建 Release；检查草稿后可手动发布。

@@ -3,13 +3,20 @@ name: tokease-app · Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to build and release'
+        required: true
+        default: 'v2.2.2'
+        type: string
 
 permissions:
   contents: write
   actions: read
 
 concurrency:
-  group: tokease-app-release-${{ github.ref }}
+  group: tokease-app-release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -17,16 +24,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Validate product and version
-        run: node scripts/tokease/prepareBuild.js
+        run: |
+          node -e "if (process.env.RELEASE_TAG !== 'v' + require('./package.json').version) throw new Error('Release tag must match package.json')"
+          node scripts/tokease/prepareBuild.js
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
   build:
     needs: validate
     uses: ./.github/workflows/_build-reusable.yml
     with:
+      ref: ${{ inputs.tag || github.ref_name }}
       matrix: >-
         {"include":[
           {"platform":"macos-arm64","os":"macos-14","command":"node scripts/build-with-builder.js arm64 --mac --arm64","artifact-name":"tokease-app-macos-arm64","arch":"arm64"},
@@ -45,6 +59,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -62,8 +78,8 @@ jobs:
       - name: Create draft release
         uses: softprops/action-gh-release@v2
         with:
-          name: tokease-app ${{ github.ref_name }}
-          tag_name: ${{ github.ref_name }}
+          name: tokease-app ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ inputs.tag || github.ref_name }}
           draft: true
           generate_release_notes: true
           fail_on_unmatched_files: true
