@@ -31,10 +31,11 @@ bun run package
 把本定制版放入自己的 GitHub 仓库并启用 Actions 后：
 
 - **手动打包**：Actions → **tokease-app · Manual Build** → Run workflow，选择代码分支和平台；安装包在本次运行的 Artifacts 下载。
-- **手动发布已有版本**：Actions → **tokease-app · Release** → Run workflow，填写已有的版本 tag（例如 `v2.2.2`）。流程始终从该 tag 检出源码，完成全部平台构建和校验后生成草稿 Release。
+- **手动发布已有版本**：Actions → **tokease-app · Release** → Run workflow，填写已有的版本 tag（例如 `v2.2.2`）。流程始终从该 tag 检出源码，完成全部平台构建和校验后生成草稿 Release；更新已有公开版本时保留其公开状态。
+- **复用已完成产物**：填写同一仓库 Release 工作流的 `artifact_run_id`，跳过重新编译并校验该次运行的安装包。当 GitHub Apple Silicon 构建资源不可用时，可明确选择 `release_scope=without-macos-arm64`，先发布 Windows / Linux 双架构和 macOS Intel；发布说明必须标明 Apple Silicon 暂缺。默认 `all` 仍要求全部六个平台齐全。
 - **版本发布**：更新 `package.json` 的版本，推送相同版本的 `v版本号` tag。例如当前版本 `2.2.2` 对应 `v2.2.2`。工作流运行质量检查并构建 Windows、macOS、Linux 的 x64 / arm64 安装包，校验所有安装包和 updater 校验和后，创建名为 **tokease-app v2.2.2** 的草稿 Release。
-- 安装包示例：`tokease-app-2.2.2-win-x64.exe`、`tokease-app-2.2.2-mac-arm64.dmg`、`tokease-app-2.2.2-linux-x64.deb`。
-- 发布附件包含 macOS ZIP、各架构 updater 元数据和 `SHA256SUMS`。任一平台失败或产物缺失都会阻止创建 Release；检查草稿后可手动发布。
+- 安装包示例：`tokease-app-2.2.2-win-x64.exe`、`tokease-app-2.2.2-mac-arm64.dmg`、`tokease-app-2.2.2-linux-amd64.deb`。
+- 发布附件包含 macOS ZIP、各架构 updater 元数据和 `SHA256SUMS`。所选发布范围内任一产物缺失、版本不符或校验失败都会阻止创建 Release；检查草稿后可手动发布。
 - 构建时自动把当前仓库写入公开的更新地址，正式发布后使用自己仓库的 GitHub Release 更新。普通本地构建未配置 `TOKEASE_RELEASE_REPO` 时跳过自动更新；不会更新到 AionUi 官方安装包。手动本地打包若需要自动更新，可先设置 `TOKEASE_RELEASE_REPO=组织/仓库` 并运行 `node scripts/tokease/prepareBuild.js`，然后执行对应的 `bun run dist:win` / `dist:mac` / `dist:linux`。
 
 构建不需要 Tokease API Key，也不需要把用户凭据存为 GitHub Secret。可复用上游的 macOS 签名 Secrets：`BUILD_CERTIFICATE_BASE64`、`P12_PASSWORD`、`APPLE_ID`、`APPLE_ID_PASSWORD`、`TEAM_ID`、`IDENTITY`。没有证书时产物未签名，是否签名以实际构建日志为准。Windows 签名沿用上游构建能力，当前未配置商业签名服务。

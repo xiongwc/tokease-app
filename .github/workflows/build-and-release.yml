@@ -15,6 +15,19 @@ on:
         required: false
         default: false
         type: boolean
+      artifact_run_id:
+        description: 'Optional Release run ID whose completed artifacts should be reused'
+        required: false
+        default: ''
+        type: string
+      release_scope:
+        description: 'Required platforms (omitting Apple Silicon must be stated in release notes)'
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - without-macos-arm64
 
 permissions:
   contents: write
@@ -40,9 +53,21 @@ jobs:
           node scripts/tokease/prepareBuild.js
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      - name: Validate source artifact run
+        if: inputs.artifact_run_id != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.artifact_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo 'Invalid artifact run ID'; exit 1; }
+          task_source_workflow=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" --jq .path)
+          [[ "$task_source_workflow" = '.github/workflows/build-and-release.yml' ]] || { echo 'Expected artifacts from this Release workflow'; exit 1; }
 
   build:
     needs: validate
+    if: ${{ !inputs.artifact_run_id }}
     uses: ./.github/workflows/_build-reusable.yml
     with:
       ref: ${{ inputs.tag || github.ref_name }}
@@ -61,7 +86,8 @@ jobs:
     secrets: inherit
 
   release:
-    needs: build
+    needs: [validate, build]
+    if: ${{ !cancelled() && needs.validate.result == 'success' && (needs.build.result == 'success' || inputs.artifact_run_id) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -83,16 +109,40 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
       - uses: actions/download-artifact@v7
         with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.artifact_run_id || github.run_id }}
           pattern: tokease-app-*
           path: build-artifacts
       - name: Verify installers and updater metadata
         run: node .release-tooling/scripts/tokease/collectRelease.js
-      - name: Create draft release
+        env:
+          TOKEASE_RELEASE_SCOPE: ${{ inputs.release_scope || 'all' }}
+      - name: Preserve existing release visibility
+        id: release-state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          node <<'NODE'
+          const { spawnSync } = require('node:child_process');
+          const fs = require('node:fs');
+          const result = spawnSync('gh', ['release', 'view', process.env.RELEASE_TAG, '--repo', process.env.GITHUB_REPOSITORY, '--json', 'isDraft', '--jq', '.isDraft'], { encoding: 'utf8' });
+          let draft;
+          if (result.status === 0 && /^(true|false)$/.test(result.stdout.trim())) {
+            draft = result.stdout.trim();
+          } else if (/release not found|\(HTTP 404\)/i.test(result.stderr || '')) {
+            draft = 'true';
+          } else {
+            throw new Error(result.stderr || 'Failed to read existing release state');
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `draft=${draft}\n`);
+          NODE
+      - name: Create or update release
         uses: softprops/action-gh-release@v2
         with:
           name: tokease-app ${{ inputs.tag || github.ref_name }}
           tag_name: ${{ inputs.tag || github.ref_name }}
-          draft: true
+          draft: ${{ steps.release-state.outputs.draft != 'false' }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |

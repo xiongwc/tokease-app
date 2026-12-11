@@ -21,7 +21,7 @@ function sandbox() {
 function run(script: string, cwd: string, env: Record<string, string> = {}) {
   return spawnSync(process.execPath, [resolve(root, 'scripts/tokease', script)], {
     cwd,
-    env: { ...process.env, TOKEASE_RELEASE_REPO: '', GITHUB_REF_TYPE: '', ...env },
+    env: { ...process.env, TOKEASE_RELEASE_REPO: '', TOKEASE_RELEASE_SCOPE: '', GITHUB_REF_TYPE: '', ...env },
     encoding: 'utf8',
   });
 }
@@ -74,6 +74,31 @@ function createArtifacts(dir: string) {
 }
 
 describe('Tokease release completeness', () => {
+  it('requires an explicit scope before accepting a release without Apple Silicon', () => {
+    const dir = sandbox();
+    createArtifacts(dir);
+    rmSync(join(dir, 'build-artifacts/tokease-app-macos-arm64'), { recursive: true });
+    expect(run('collectRelease.js', dir).status).not.toBe(0);
+    const result = run('collectRelease.js', dir, { TOKEASE_RELEASE_SCOPE: 'without-macos-arm64' });
+    expect(result.status, result.stderr).toBe(0);
+    expect(readFileSync(join(dir, 'release-assets/SHA256SUMS'), 'utf8').trim().split('\n')).toHaveLength(11);
+  });
+
+  it('still rejects missing Windows installers when Apple Silicon is explicitly omitted', () => {
+    const dir = sandbox();
+    createArtifacts(dir);
+    rmSync(join(dir, 'build-artifacts/tokease-app-windows-x64/tokease-app-2.2.2-win-x64.exe'));
+    expect(run('collectRelease.js', dir, { TOKEASE_RELEASE_SCOPE: 'without-macos-arm64' }).status).not.toBe(0);
+    expect(existsSync(join(dir, 'release-assets'))).toBe(false);
+  });
+
+  it('rejects unknown platform scopes', () => {
+    const dir = sandbox();
+    createArtifacts(dir);
+    expect(run('collectRelease.js', dir, { TOKEASE_RELEASE_SCOPE: 'skip-everything' }).status).not.toBe(0);
+    expect(existsSync(join(dir, 'release-assets'))).toBe(false);
+  });
+
   it('preserves Debian amd64 installer names and the matching updater URL', () => {
     const dir = sandbox();
     createArtifacts(dir);

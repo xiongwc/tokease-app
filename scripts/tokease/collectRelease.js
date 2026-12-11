@@ -8,6 +8,8 @@ const artifacts = path.resolve(process.argv[2] || 'build-artifacts');
 const output = path.resolve(process.argv[3] || 'release-assets');
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 if (fs.existsSync(output)) throw new Error('Output directory already exists; use a new directory');
+const scope = process.env.TOKEASE_RELEASE_SCOPE || 'all';
+if (!['all', 'without-macos-arm64'].includes(scope)) throw new Error(`Unsupported release scope: ${scope}`);
 
 const targets = [
   ['macos-x64', 'mac', 'x64', ['dmg', 'zip'], 'latest-mac.yml', 'latest-mac.yml'],
@@ -19,6 +21,7 @@ const targets = [
 ];
 const copies = new Map();
 for (const [platform, os, arch, extensions, inputManifest, outputManifest] of targets) {
+  if (scope === 'without-macos-arm64' && platform === 'macos-arm64') continue;
   const dir = path.join(artifacts, `tokease-app-${platform}`);
   // electron-builder uses Debian's architecture name in .deb artifact filenames.
   const artifactArch = os === 'linux' && arch === 'x64' ? 'amd64' : arch;
@@ -51,4 +54,4 @@ for (const [name, source] of [...copies].sort(([a], [b]) => a.localeCompare(b)))
   checksums.push(`${digest}  ${name}`);
 }
 fs.writeFileSync(path.join(output, 'SHA256SUMS'), `${checksums.join('\n')}\n`);
-console.log(`Validated ${copies.size} release files for ${pkg.name} ${pkg.version}`);
+console.log(`Validated ${copies.size} release files for ${pkg.name} ${pkg.version}; scope: ${scope}`);
