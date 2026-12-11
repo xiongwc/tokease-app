@@ -394,6 +394,10 @@ jobs:
           $Command = $env:WINDOWS_BUILD_COMMAND
           $BuildFailed = $false
 
+          # Child Windows PowerShell 5.1 must resolve its own compatible modules.
+          # Inheriting pwsh 7's module path breaks Expand-Archive in prepareAioncore.
+          Remove-Item Env:PSModulePath -ErrorAction SilentlyContinue
+
           try {
             Write-Host "Running Windows build command: $Command"
             iex $Command
